@@ -6,9 +6,15 @@ from pydantic import BaseModel
 
 class Transaction(BaseModel):
     date : str
-    category : str
+    category_id : int
     amount : int
-    memo : str
+    memo : str | None = None
+
+class TransactionUpdate(BaseModel):
+    date : str
+    category_id : int
+    amount : int
+    memo : str | None=None
 
 app = FastAPI(title="Household Budget API")
 
@@ -42,12 +48,91 @@ def get_transactions():
 
 @app.post("/transactions")
 def create_transaction(transaction : Transaction):
-    new_transaction = transaction.model_dump()
-    new_transaction["id"] = len(transactions) + 1
+    with get_connection() as connection:
+        with connection.cursor() as cursor:
+            cursor.execute(
+                """
+                INSERT INTO transactions (
+                    transaction_date,
+                    category_id,
+                    amount_yen,
+                    memo
+                )
+                VALUES(%s,%s,%s,%s)
+                RETURNING id;
+                """,
+                (
+                    transaction.date,
+                    transaction.category_id,
+                    transaction.amount,
+                    transaction.memo
+                )
+            )
+            new_id = cursor.fetchone()[0]
+            cursor.execute(
+                """
+                SELECT name
+                FROM categories
+                WHERE id = %s;
+                """,
+                (transaction.category_id,)
+            )
 
-    transactions.append(new_transaction)
+            category_name = cursor.fetchone()[0]
 
-    return new_transaction
+    return{
+        "id" : new_id,
+        "date" : transaction.date,
+        "category" : category_name,
+        "amount" : transaction.amount,
+        "memo" : transaction.memo
+    }
+
+
+@app.put("/transactions/{transaction_id}")
+def update_transaction(
+    transaction_id: int,
+    transaction: TransactionUpdate
+):
+    with get_connection() as connection:
+        with connection.cursor() as cursor:
+            cursor.execute(
+                """
+                UPDATE transactions
+                SET
+                    transaction_date = %s,
+                    category_id = %s,
+                    amount_yen = %s,
+                    memo = %s,
+                    updated_at = CURRENT_TIMESTAMP
+                WHERE id = %s;
+                """,
+                (
+                    transaction.date,
+                    transaction.category_id,
+                    transaction.amount,
+                    transaction.memo,
+                    transaction_id
+                )
+             )
+
+    return {"message":"更新しました"}
+
+@app.delete("/transactions/{transaction_id}")
+def delete_transaction(transaction_id: int):
+    with get_connection() as connection:
+        with connection.cursor() as cursor:
+            cursor.execute(
+                """
+                DELETE FROM transactions
+                WHERE id = %s;
+                """,
+                (transaction_id,)
+            )
+            
+    return {"message": "削除しました"}
+
+
 
 @app.get("/db-check")
 def check_database():

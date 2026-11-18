@@ -1,13 +1,16 @@
+
 <!DOCTYPE html>
 <html>
     <head>
         <meta charset="UTF-8">
-        <link rel="stylesheet" href="style.css"></linl>
+        <link rel="stylesheet" href="style.css">
         <title>My Household</title>
     </head>
+
     <body>
         <h1>家計簿アプリ</h1>
         <p>毎日の支出を管理しよう！</p>
+
         <form>
             <label>金額</label>
             <input type="number" id="amount">
@@ -19,7 +22,25 @@
             <input type="text" id="memo">
 
             <button>登録</button>
-
         </form>
+
+        <div class="summary">
+            <div>
+                <h3 class="income">収入</h3>
+                <p>¥0</p>
+            </div>
+
+            <div>
+                <h3 class="expense">支出</h3>
+                <p>¥0</p>
+            </div>
+
+            <div>
+                <h3 class="savings">貯金</h3>
+                <p>¥0</p>
+            </div>
+        </div>
+
+        <script src="script.js"></script>
     </body>
-    </html>
+</html>

@@ -27,7 +27,7 @@ form {
 }
 
 label {
-    display: block;
+    display:block ;
     margin-bottom: 5px;
 }
 
@@ -47,7 +47,7 @@ input:focus {
 }
 
 button {
-    width: 100%;
+    width: auto;
     padding: 10px;
     background-color: blue;
     color: white;
@@ -56,6 +56,10 @@ button {
     font-size: 16px;
     cursor: pointer;
     transition: 0.3s;
+}
+
+#registerButton{
+    width: 100%;
 }
 
 button:hover {

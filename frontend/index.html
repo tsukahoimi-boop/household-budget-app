@@ -11,7 +11,13 @@
         <h1>家計簿アプリ</h1>
         <p>毎日の支出を管理しよう！</p>
 
-        <form>
+        <form id="expenseForm">
+            <label>区分</label>
+            <select id="type">
+                <option value="expense">支出</option>
+                <option value="income">収入</option>
+            </select>
+
             <label>金額</label>
             <input type="number" id="amount">
 
@@ -21,23 +27,30 @@
             <label>メモ</label>
             <input type="text" id="memo">
 
-            <button>登録</button>
+            <button type="submit"  id="registerButton">登録</button>
         </form>
+
+        <h2>支出一覧</h2>
+        <ul id="expenseList"></ul>
+
+        <h2>収入一覧</h2>
+        <ul id="incomeList"></ul>
+
 
         <div class="summary">
             <div>
                 <h3 class="income">収入</h3>
-                <p>¥0</p>
+                <p id="totalIncome">¥0</p>
             </div>
 
             <div>
                 <h3 class="expense">支出</h3>
-                <p>¥0</p>
+                <p id="totalExpense">¥0</p>
             </div>
 
             <div>
                 <h3 class="savings">貯金</h3>
-                <p>¥0</p>
+                <p id="balance">¥0</p>
             </div>
         </div>
 

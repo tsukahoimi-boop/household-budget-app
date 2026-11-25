@@ -1,6 +1,6 @@
 
 from app.database import get_connection
-
+from fastapi.middleware.cors import CORSMiddleware
 from fastapi import FastAPI
 from pydantic import BaseModel
 
@@ -22,6 +22,16 @@ class TransactionUpdate(BaseModel):
 
 # FastAPIアプリの作成
 app = FastAPI(title="Household Budget API")
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=[
+        "http://localhost:5500",
+        "https://laughing-space-rotary-phone-6vp767qx97r93rp6q-5500.app.github.dev"
+    ],
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
 
 
 # 仮の支出データ
@@ -125,6 +135,7 @@ def get_db_transactions():
                     t.id,
                     t.transaction_date,
                     c.name,
+                    c.type,
                     t.amount_yen,
                     t.memo
                 FROM transactions t
@@ -140,8 +151,9 @@ def get_db_transactions():
             "id": row[0],
             "date": row[1],
             "category": row[2],
-            "amount": row[3],
-            "memo": row[4]
+            "type": row[3],
+            "amount": row[4],
+            "memo": row[5]
         }
         for row in rows
     ]

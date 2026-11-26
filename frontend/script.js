@@ -52,17 +52,24 @@ const expenses = [];
 let totalIncome = 0;
 const incomes = [];
 let editingId = null;
+let editingType = null;
 //差額の合計する関数
 function updateBalance() {
     const balance = totalIncome - totalExpense;
     balanceDisplay.textContent = balance + "円";
+}
+// 合計金額と差額を画面に反映する関数
+function updateTotalDisplay() {
+    totalExpenseDisplay.textContent = totalExpense + "円";
+    totalIncomeDisplay.textContent = totalIncome + "円";
+    updateBalance();
 }
 //リストの作成
 function displayData(data,type){
     const listItem = document.createElement("li");
     data.listItem = listItem;
     function updateListItem(){
-        listItem.firstChild.textContent = `${data.date}:${data.memo}${data.amount}円`;
+        listItem.firstChild.textContent = `${data.date}:${data.category}${data.memo}${data.amount}円`;
     }
     listItem.appendChild(document.createTextNode(""));
     updateListItem();
@@ -88,22 +95,20 @@ function displayData(data,type){
         .then(result =>{
             console.log("DB削除成功",result);
             listItem.remove();
-            if(type === "expense"){
+            if(data.type === "expense"){
                 const index = expenses.indexOf(data);
                 if(index !== -1){
                 expenses.splice(index,1);
                 totalExpense -= data.amount;
-                totalExpenseDisplay.textContent = totalExpense + "円";
                 }
-                }else if(type === "income"){
+                }else if(data.type === "income"){
                 const index = incomes.indexOf(data);
                 if(index !== -1){
                 incomes.splice(index,1);
                 totalIncome -= data.amount;
-                totalIncomeDisplay.textContent = totalIncome + "円";
                 }
                 }
-            updateBalance();
+            updateTotalDisplay();
             })
             .catch(error =>{
                 console.error("DB削除エラー",error);
@@ -113,6 +118,11 @@ function displayData(data,type){
 //編集処理
     editButton.addEventListener("click",function(){
         editingId = data.id;
+        editingType = data.type;
+
+        typeInput.value = data.type;
+        updateCategoryOptions();
+        categoryInput.value = data.category_id;
 
         amountInput.value = data.amount;
         dateInput.value = data.date;
@@ -122,22 +132,13 @@ function displayData(data,type){
 //支出・収入・差額の表示
     if(type === "expense"){
         totalExpense += data.amount;
-        totalExpenseDisplay.textContent = totalExpense + "円";
         expenseList.appendChild(listItem);
     }else if (type === "income"){
         totalIncome += data.amount;
-        totalIncomeDisplay.textContent = totalIncome + "円";
         incomeList.appendChild(listItem);
     }
-    updateBalance();
+    updateTotalDisplay();
 }
-expenses.forEach(function(data){
-    displayData(data,"expense");
-});
-
-incomes.forEach(function(data){
-    displayData(data,"income");
-});
 
 //新規登録処理
 expenseForm.addEventListener("submit",function(event){
@@ -147,6 +148,7 @@ expenseForm.addEventListener("submit",function(event){
     const date = dateInput.value;
     const memo= memoInput.value;
     const type = typeInput.value;
+    const typeChanged = editingType !== null && editingType !== type;
     const categoryId = Number(categoryInput.value);
     
     if(amountInput.value === ""){
@@ -197,7 +199,10 @@ expenseForm.addEventListener("submit",function(event){
                 id: data.id,
                 date: data.date,
                 memo: data.memo,
-                amount: data.amount
+                amount: data.amount,
+                category: data.category,
+                category_id: categoryId,
+                type: type
             };
 
             if(type === "expense"){
@@ -212,37 +217,82 @@ expenseForm.addEventListener("submit",function(event){
 
             let targetData;
 
-            if(type === "expense"){
-                targetData = expenses.find(function(item){
-                    return item.id === editingId;
-                });
-            }else if(type === "income"){
-                targetData = incomes.find(function(item){
-                    return item.id === editingId;
-                });    
-            }
-            console.log("編集対象:",targetData);
+            if(editingType === "expense"){
+                targetData = expenses.find(item => item.id === editingId);
+            }else if(editingType === "income"){
+                targetData = incomes.find(item => item.id === editingId)
+                }
 
+            console.log("編集対象:",targetData);
+            if(!targetData){
+                throw new Error("編集対象が見つかりません");
+            }
+
+            if(typeChanged){
+                if(editingType === "expense"){
+                    const index = expenses.findIndex(item => item.id === editingId);
+                    if(index !== -1){
+                        expenses.splice(index,1)
+                    }
+                }else if(editingType === "income"){
+                    const index = incomes.findIndex(item => item.id === editingId);
+                    if(index !== -1){
+                        incomes.splice(index,1);
+                    }
+                }
+
+                if(type === "expense"){
+                    expenses.push(targetData);
+                }else if(type === "income"){
+                    incomes.push(targetData);
+                }
+            }
+
+            const oldAmount = targetData.amount;
             const difference = amount - targetData.amount;
 
             targetData.date = date;
             targetData.memo = memo;
             targetData.amount = amount;
-            targetData.listItem.firstChild.textContent =
-                `${targetData.date}:${targetData.memo}${targetData.amount}円`;
-
-            if(type === "expense"){
-                totalExpense += difference;
-                totalExpenseDisplay.textContent = totalExpense + "円";
-            }else if(type === "income"){
-                totalIncome += difference;
-                totalIncomeDisplay.textContent = totalIncome + "円";
+            targetData.category_id = categoryId;
+            targetData.category = categoryInput.options[
+                categoryInput.selectedIndex
+            ].textContent;
+            targetData.type = type;
+            if(typeChanged){
+                if(type === "expense"){
+                    expenseList.appendChild(targetData.listItem);
+                }else if(type === "income"){
+                    incomeList.appendChild(targetData.listItem);
+                }
             }
 
-            updateBalance();
+            targetData.listItem.firstChild.textContent =
+                `${targetData.date}:${targetData.category}${targetData.memo}${targetData.amount}円`;
+
+            if(typeChanged){
+                if(editingType === "expense"){
+                    totalExpense -= oldAmount;
+                    totalIncome += amount;
+                }else if(editingType === "income"){
+                    totalIncome -= oldAmount;
+                    totalExpense += amount; 
+                }
+            }else{
+                if(type === "expense"){
+                    totalExpense += difference;
+                }else if(type === "income"){
+                    totalIncome += difference;
+                }
+            }
+
+            updateTotalDisplay();
         }
+
         editingId = null;
+        editingType = null;
         expenseForm.reset();
+        updateCategoryOptions();
     })
 
     .catch(error =>{
@@ -262,7 +312,10 @@ fetch("https://laughing-space-rotary-phone-6vp767qx97r93rp6q-8000.app.github.dev
                 id: transaction.id,
                 date: transaction.date,
                 memo: transaction.memo,
-                amount: transaction.amount
+                amount: transaction.amount,
+                type: transaction.type,
+                category: transaction.category,
+                category_id: transaction.category_id
             };
 
             if(transaction.type === "expense"){

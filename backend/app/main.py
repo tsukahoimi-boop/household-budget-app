@@ -137,7 +137,8 @@ def get_db_transactions():
                     c.name,
                     c.type,
                     t.amount_yen,
-                    t.memo
+                    t.memo,
+                    t.category_id
                 FROM transactions t
                 JOIN categories c
                     ON t.category_id = c.id
@@ -153,7 +154,8 @@ def get_db_transactions():
             "category": row[2],
             "type": row[3],
             "amount": row[4],
-            "memo": row[5]
+            "memo": row[5],
+            "category_id": row[6]
         }
         for row in rows
     ]

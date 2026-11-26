@@ -4,6 +4,7 @@ const dateInput = document.getElementById("date");
 const memoInput = document.getElementById("memo");
 const typeInput = document.getElementById("type");
 const categoryInput = document.getElementById("category");
+const API_URL = "https://laughing-space-rotary-phone-6vp767qx97r93rp6q-8000.app.github.dev";
 // カテゴリ一覧
 const expenseCategories = [
     { id: 1, name: "食費" },
@@ -64,15 +65,33 @@ function updateTotalDisplay() {
     totalIncomeDisplay.textContent = totalIncome + "円";
     updateBalance();
 }
+//支出・収入の合計を計算する
+function calculateTotal(data, type, method) {
+    if(type === "expense"){
+        if(method === "add"){
+            totalExpense += data.amount;
+        }else if(method === "subtract"){
+            totalExpense -= data.amount;
+        }
+    }else if(type === "income"){
+        if(method === "add"){
+            totalIncome += data.amount;
+        }else if(method === "subtract"){
+            totalIncome -= data.amount;
+        }
+    }
+}
 //リストの作成
 function displayData(data,type){
     const listItem = document.createElement("li");
     data.listItem = listItem;
-    function updateListItem(){
-        listItem.firstChild.textContent = `${data.date}:${data.category}${data.memo}${data.amount}円`;
+    data.updateListItem = function(){
+        const memoText = data.memo ? `/${data.memo}`:"";
+
+        listItem.firstChild.textContent = `${data.date}:${data.category}${memoText}/${data.amount.toLocaleString()}円`;
     }
     listItem.appendChild(document.createTextNode(""));
-    updateListItem();
+    data.updateListItem();
     const deleteButton = document.createElement("button");
     deleteButton.textContent = "削除";
     listItem.appendChild(deleteButton);
@@ -82,7 +101,7 @@ function displayData(data,type){
 //削除処理
     deleteButton.addEventListener("click",function(){
 
-        fetch(`https://laughing-space-rotary-phone-6vp767qx97r93rp6q-8000.app.github.dev/transactions/${data.id}`,{
+        fetch(`${API_URL}/transactions/${data.id}`,{
             method: "DELETE"
         })
         .then(response =>{
@@ -95,19 +114,13 @@ function displayData(data,type){
         .then(result =>{
             console.log("DB削除成功",result);
             listItem.remove();
-            if(data.type === "expense"){
-                const index = expenses.indexOf(data);
-                if(index !== -1){
-                expenses.splice(index,1);
-                totalExpense -= data.amount;
-                }
-                }else if(data.type === "income"){
-                const index = incomes.indexOf(data);
-                if(index !== -1){
-                incomes.splice(index,1);
-                totalIncome -= data.amount;
-                }
-                }
+            const targetArray = data.type === "expense" ? expenses : incomes;
+            const index = targetArray.indexOf(data);
+
+            if(index !== -1){
+                targetArray.splice(index,1);
+                calculateTotal(data,data.type,"subtract");
+            }
             updateTotalDisplay();
             })
             .catch(error =>{
@@ -130,11 +143,10 @@ function displayData(data,type){
     });
     
 //支出・収入・差額の表示
+    calculateTotal(data,type,"add");
     if(type === "expense"){
-        totalExpense += data.amount;
         expenseList.appendChild(listItem);
     }else if (type === "income"){
-        totalIncome += data.amount;
         incomeList.appendChild(listItem);
     }
     updateTotalDisplay();
@@ -171,7 +183,7 @@ expenseForm.addEventListener("submit",function(event){
         category_id: categoryId
     };
 
-    let url = "https://laughing-space-rotary-phone-6vp767qx97r93rp6q-8000.app.github.dev/transactions";
+    let url = `${API_URL}/transactions`;
     let method = "POST";
 
     if(editingId !== null){
@@ -267,8 +279,7 @@ expenseForm.addEventListener("submit",function(event){
                 }
             }
 
-            targetData.listItem.firstChild.textContent =
-                `${targetData.date}:${targetData.category}${targetData.memo}${targetData.amount}円`;
+            targetData.updateListItem();
 
             if(typeChanged){
                 if(editingType === "expense"){
@@ -301,7 +312,7 @@ expenseForm.addEventListener("submit",function(event){
     });
 });
 //DB取得処理
-fetch("https://laughing-space-rotary-phone-6vp767qx97r93rp6q-8000.app.github.dev/db-transactions")
+fetch(`${API_URL}/db-transactions`)
     .then(response => response.json())
     .then(data => {
         console.log("DBから取得したデータ:");

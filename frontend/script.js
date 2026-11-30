@@ -240,18 +240,14 @@ expenseForm.addEventListener("submit",function(event){
                 throw new Error("編集対象が見つかりません");
             }
 
+            const oldArray = editingType === "expense" ? expenses : incomes;
+
             if(typeChanged){
-                if(editingType === "expense"){
-                    const index = expenses.findIndex(item => item.id === editingId);
-                    if(index !== -1){
-                        expenses.splice(index,1)
+                const index = oldArray.findIndex(item => item.id === editingId);
+                
+                if(index !== -1){
+                    oldArray.splice(index,1)
                     }
-                }else if(editingType === "income"){
-                    const index = incomes.findIndex(item => item.id === editingId);
-                    if(index !== -1){
-                        incomes.splice(index,1);
-                    }
-                }
 
                 if(type === "expense"){
                     expenses.push(targetData);
